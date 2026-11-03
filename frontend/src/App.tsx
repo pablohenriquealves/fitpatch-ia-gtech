@@ -127,7 +127,7 @@ export default function App() {
         />
       )}
 
-      <header className="border-b border-neutral-800 bg-neutral-950/90 py-4 backdrop-blur">
+      <header className="relative z-50 border-b border-neutral-800 bg-neutral-950/90 py-4 backdrop-blur">
         <div className="mx-auto flex max-w-lg items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <Dumbbell className="h-8 w-8 text-red-500" strokeWidth={2} />

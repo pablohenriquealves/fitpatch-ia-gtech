@@ -15,7 +15,11 @@ const DEMO_PASSWORD = "fitpatch123";
 
 export function AuthForm() {
   const [mode, setMode] = useState<AuthMode>("login");
-  const [formData, setFormData] = useState({ name: "", email: "", password: "" });
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -52,11 +56,15 @@ export function AuthForm() {
           setError("Informe seu nome completo.");
           return;
         }
-        await registerWithEmail(formData.name, formData.email, formData.password);
+        await registerWithEmail(
+          formData.name,
+          formData.email,
+          formData.password,
+        );
       } else if (mode === "forgot") {
         await resetPassword(formData.email);
         setSuccessMsg(
-          `E-mail de redefinição enviado para ${formData.email}. Verifique sua caixa de entrada.`
+          `E-mail de redefinição enviado para ${formData.email}. Verifique sua caixa de entrada.`,
         );
         setFormData({ name: "", email: "", password: "" });
       }
@@ -135,7 +143,10 @@ export function AuthForm() {
         {/* Nome — só no cadastro */}
         {mode === "register" && (
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+            <label
+              htmlFor="name"
+              className="block text-sm font-medium text-gray-300 mb-2"
+            >
               Nome Completo
             </label>
             <input
@@ -154,7 +165,10 @@ export function AuthForm() {
 
         {/* E-mail */}
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium text-gray-300 mb-2"
+          >
             E-mail
           </label>
           <input
@@ -174,7 +188,10 @@ export function AuthForm() {
         {mode !== "forgot" && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-300"
+              >
                 Senha
               </label>
               {mode === "login" && (
@@ -202,24 +219,6 @@ export function AuthForm() {
           </div>
         )}
 
-        {/* Demo hint — só no login */}
-        {mode === "login" && (
-          <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs text-neutral-400">
-            <p className="leading-relaxed">
-              <span className="font-semibold text-neutral-300">Demo:</span>{" "}
-              <span className="font-mono text-red-400">{DEMO_EMAIL}</span>
-            </p>
-            <button
-              type="button"
-              onClick={handleDemo}
-              disabled={loading}
-              className="ml-2 shrink-0 cursor-pointer font-medium text-red-500 transition hover:text-red-400 underline disabled:opacity-50"
-            >
-              Entrar como Demo
-            </button>
-          </div>
-        )}
-
         {/* Botão principal */}
         <button
           type="submit"
@@ -230,19 +229,20 @@ export function AuthForm() {
           {submitLabels[mode]}
         </button>
       </form>
+      <div className="relative my-4">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-neutral-700" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-neutral-900 px-3 text-neutral-500">
+            ou continue com
+          </span>
+        </div>
+      </div>
 
       {/* Google OAuth — login e register */}
       {mode !== "forgot" && (
         <div className="mt-4">
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-neutral-700" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-neutral-900 px-3 text-neutral-500">ou continue com</span>
-            </div>
-          </div>
-
           <button
             type="button"
             onClick={handleGoogle}
@@ -270,6 +270,17 @@ export function AuthForm() {
             </svg>
             Continuar com Google
           </button>
+
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={handleDemo}
+              disabled={loading}
+              className="mt-3 w-full flex items-center justify-center gap-3 rounded border border-neutral-700 bg-neutral-800 py-2 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            >
+              Modo Demonstração
+            </button>
+          )}
         </div>
       )}
 
