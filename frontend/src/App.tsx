@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeft, Dumbbell, User } from "lucide-react";
+import { ArrowLeft, Dumbbell, LogOut, User } from "lucide-react";
 import { AuthForm } from "./components/AuthForm.js";
 import { CheckInForm } from "./components/CheckInForm.js";
 import { ExerciseCard } from "./components/ExerciseCard.js";
@@ -9,15 +9,19 @@ import {
 } from "./components/WorkoutSkeletons.js";
 import { parseAdaptedWorkoutText } from "./utils/parseWorkoutText.js";
 import { streamWorkoutGeneration } from "./services/workoutStream.js";
+import { logout } from "./services/authService.js";
+import { useAuth } from "./hooks/useAuth.js";
 import type { WorkoutCheckInRequest } from "./types/workout.js";
 
-type Screen = "auth" | "form" | "workout";
+type WorkoutScreen = "form" | "workout";
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("auth");
+  const { user, authState } = useAuth();
+  const [screen, setScreen] = useState<WorkoutScreen>("form");
   const [streamedText, setStreamedText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
   const parsedWorkout = useMemo(
     () => parseAdaptedWorkoutText(streamedText),
@@ -70,39 +74,103 @@ export default function App() {
     backToForm();
   };
 
-  const handleAuthSuccess = () => {
-    setScreen("form");
+  const handleLogout = async () => {
+    setShowUserMenu(false);
+    await logout();
   };
+
+  // --- Loading state (Firebase verificando sessão) ---
+  if (authState === "loading") {
+    return (
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-neutral-400">
+          <Dumbbell className="h-10 w-10 text-red-500 animate-pulse" />
+          <p className="text-sm">Carregando...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Não autenticado ---
+  if (authState === "unauthenticated") {
+    return (
+      <div className="min-h-screen bg-neutral-950 text-white">
+        <header className="border-b border-neutral-800 bg-neutral-950/90 py-4 backdrop-blur">
+          <div className="mx-auto flex max-w-lg items-center justify-between px-4">
+            <div className="flex items-center gap-2">
+              <Dumbbell className="h-8 w-8 text-red-500" strokeWidth={2} />
+              <div>
+                <h1 className="text-lg font-bold tracking-tight">FitPatch IA</h1>
+                <p className="text-xs text-neutral-400">Treino adaptado ao seu dia</p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-lg px-4 py-6">
+          <AuthForm />
+        </main>
+      </div>
+    );
+  }
+
+  // --- Autenticado ---
+  const displayName = user?.displayName || user?.email?.split("@")[0] || "Usuário";
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white">
+      {/* Overlay para fechar o menu ao clicar fora — deve vir ANTES do header
+          para não sobrepor o dropdown (backdrop-blur cria stacking context) */}
+      {showUserMenu && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setShowUserMenu(false)}
+        />
+      )}
+
       <header className="border-b border-neutral-800 bg-neutral-950/90 py-4 backdrop-blur">
         <div className="mx-auto flex max-w-lg items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <Dumbbell className="h-8 w-8 text-red-500" strokeWidth={2} />
             <div>
               <h1 className="text-lg font-bold tracking-tight">FitPatch IA</h1>
-              <p className="text-xs text-neutral-400">
-                Treino adaptado ao seu dia
-              </p>
+              <p className="text-xs text-neutral-400">Treino adaptado ao seu dia</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setScreen((prev) => (prev === "auth" ? "form" : "auth"))}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-neutral-300 transition hover:border-red-500/50 hover:text-white"
-            aria-label="Perfil do usuário"
-            title="Perfil do usuário"
-          >
-            <User className="h-5 w-5" />
-          </button>
+          {/* Botão de perfil / menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowUserMenu((prev) => !prev)}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-neutral-300 transition hover:border-red-500/50 hover:text-white"
+              aria-label="Menu do usuário"
+            >
+              <User className="h-5 w-5" />
+            </button>
+
+            {showUserMenu && (
+              <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-neutral-800 bg-neutral-900 shadow-xl">
+                <div className="px-4 py-3 border-b border-neutral-800">
+                  <p className="text-sm font-medium text-white truncate">{displayName}</p>
+                  <p className="text-xs text-neutral-500 truncate">{user?.email}</p>
+                </div>
+                <div className="p-1">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-lg px-4 py-6">
-        {screen === "auth" && <AuthForm onAuthSuccess={handleAuthSuccess} />}
-
         {screen === "form" && (
           <CheckInForm onSubmit={runGeneration} loading={loading} />
         )}
@@ -143,9 +211,7 @@ export default function App() {
             </section>
 
             <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-medium text-neutral-400">
-                Exercícios
-              </h2>
+              <h2 className="text-sm font-medium text-neutral-400">Exercícios</h2>
 
               <div className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide">
                 <div className="flex flex-row gap-4">
@@ -170,6 +236,7 @@ export default function App() {
           </div>
         )}
       </main>
+
     </div>
   );
 }
