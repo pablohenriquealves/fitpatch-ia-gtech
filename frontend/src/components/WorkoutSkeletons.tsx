@@ -12,11 +12,11 @@ export function FocusSkeleton() {
   );
 }
 
-/** Placeholder de card no carrossel durante o streaming. */
+/** Placeholder de card na lista durante o streaming. */
 export function ExerciseCardSkeleton() {
   return (
     <div
-      className="w-[300px] shrink-0 animate-pulse rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+      className="w-full animate-pulse rounded-xl border border-neutral-800 bg-neutral-900 p-4"
       aria-hidden
     >
       <div className="h-5 w-3/4 rounded bg-neutral-800" />

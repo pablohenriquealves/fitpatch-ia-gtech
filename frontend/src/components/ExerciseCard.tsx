@@ -4,6 +4,9 @@ import type { ParsedExercise } from "../types/workout.js";
 
 export interface ExerciseCardProps {
   exercise: ParsedExercise;
+  index: number;
+  done: boolean;
+  onToggleDone: () => void;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -16,22 +19,29 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ExerciseCard({ exercise }: ExerciseCardProps) {
+export function ExerciseCard({
+  exercise,
+  index,
+  done,
+  onToggleDone,
+}: ExerciseCardProps) {
   const [loadDone, setLoadDone] = useState("");
   const [repsDone, setRepsDone] = useState("");
-  const [done, setDone] = useState(false);
 
   const { name, setsAndReps, rest, load, note } = exercise;
 
   return (
     <div
-      className={`w-[300px] shrink-0 rounded-xl border border-neutral-800 bg-neutral-900 p-4 transition-opacity ${
+      className={`w-full rounded-xl border border-neutral-800 bg-neutral-900 p-4 transition-opacity ${
         done ? "opacity-50" : "opacity-100"
       }`}
     >
       <div className="flex gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-white">{name}</h3>
+          <h3 className="font-bold text-white">
+            <span className="mr-2 text-red-500">{index + 1}</span>
+            {name}
+          </h3>
 
           <div className="mt-2 space-y-1.5">
             <Row label="Séries e repetições" value={setsAndReps} />
@@ -52,7 +62,7 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
                 min={0}
                 value={loadDone}
                 onChange={(e) => setLoadDone(e.target.value)}
-                className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-sm text-white outline-none ring-red-500/20 focus:ring-1"
+                className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-2.5 text-sm text-white outline-none ring-red-500/20 focus:ring-1"
               />
             </label>
             <label className="block">
@@ -64,7 +74,7 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
                 min={0}
                 value={repsDone}
                 onChange={(e) => setRepsDone(e.target.value)}
-                className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-sm text-white outline-none ring-red-500/20 focus:ring-1"
+                className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-2.5 text-sm text-white outline-none ring-red-500/20 focus:ring-1"
               />
             </label>
           </div>
@@ -72,7 +82,7 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
         <div className="flex flex-col items-center justify-start pt-1">
           <button
             type="button"
-            onClick={() => setDone((d) => !d)}
+            onClick={onToggleDone}
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition ${
               done
                 ? "border-red-600 bg-red-600 text-white"

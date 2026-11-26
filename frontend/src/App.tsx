@@ -22,6 +22,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [doneIds, setDoneIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const parsedWorkout = useMemo(
     () => parseAdaptedWorkoutText(streamedText),
@@ -31,9 +32,19 @@ export default function App() {
   const showFocusSkeleton = loading && !parsedWorkout.focus.trim();
   const showExerciseSkeletons = loading && parsedWorkout.exercises.length === 0;
 
+  const toggleExerciseDone = useCallback((id: string) => {
+    setDoneIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
   const runGeneration = useCallback((payload: WorkoutCheckInRequest) => {
     setError(null);
     setStreamedText("");
+    setDoneIds(new Set());
     setLoading(true);
     setScreen("workout");
 
@@ -66,6 +77,7 @@ export default function App() {
   const backToForm = () => {
     setScreen("form");
     setStreamedText("");
+    setDoneIds(new Set());
     setError(null);
     setLoading(false);
   };
@@ -176,7 +188,7 @@ export default function App() {
         )}
 
         {screen === "workout" && (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-5 pb-24">
             <button
               type="button"
               onClick={backToForm}
@@ -211,20 +223,43 @@ export default function App() {
             </section>
 
             <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-medium text-neutral-400">Exercícios</h2>
+              <h2 className="text-sm font-medium text-neutral-400">
+                Exercícios
+                {parsedWorkout.exercises.length > 0 && (
+                  <span className="text-neutral-500">
+                    {" "}
+                    ·{" "}
+                    {
+                      parsedWorkout.exercises.filter((ex) => doneIds.has(ex.id))
+                        .length
+                    }{" "}
+                    de {parsedWorkout.exercises.length}
+                  </span>
+                )}
+              </h2>
 
-              <div className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide">
-                <div className="flex flex-row gap-4">
-                  {parsedWorkout.exercises.map((ex) => (
-                    <ExerciseCard key={ex.id} exercise={ex} />
+              <div className="flex flex-col gap-3">
+                {parsedWorkout.exercises.map((ex, index) => (
+                  <ExerciseCard
+                    key={ex.id}
+                    exercise={ex}
+                    index={index}
+                    done={doneIds.has(ex.id)}
+                    onToggleDone={() => toggleExerciseDone(ex.id)}
+                  />
+                ))}
+                {showExerciseSkeletons &&
+                  [0, 1, 2].map((i) => (
+                    <ExerciseCardSkeleton key={`sk-${i}`} />
                   ))}
-                  {showExerciseSkeletons &&
-                    [0, 1, 2].map((i) => (
-                      <ExerciseCardSkeleton key={`sk-${i}`} />
-                    ))}
-                </div>
               </div>
+            </section>
+          </div>
+        )}
 
+        {screen === "workout" && (
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-800 bg-neutral-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+            <div className="mx-auto max-w-lg">
               <button
                 type="button"
                 onClick={finalizeWorkout}
@@ -232,7 +267,7 @@ export default function App() {
               >
                 Finalizar treino
               </button>
-            </section>
+            </div>
           </div>
         )}
       </main>
