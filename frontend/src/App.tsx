@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeft, Dumbbell, LogOut, User } from "lucide-react";
+import { ArrowLeft, Download, Dumbbell, LogOut, User } from "lucide-react";
 import { AuthForm } from "./components/AuthForm.js";
 import { CheckInForm } from "./components/CheckInForm.js";
 import { ExerciseCard } from "./components/ExerciseCard.js";
+import { IosInstallModal } from "./components/IosInstallModal.js";
 import {
   ExerciseCardSkeleton,
   FocusSkeleton,
@@ -11,17 +12,20 @@ import { parseAdaptedWorkoutText } from "./utils/parseWorkoutText.js";
 import { streamWorkoutGeneration } from "./services/workoutStream.js";
 import { logout } from "./services/authService.js";
 import { useAuth } from "./hooks/useAuth.js";
+import { usePwaInstall } from "./hooks/usePwaInstall.js";
 import type { WorkoutCheckInRequest } from "./types/workout.js";
 
 type WorkoutScreen = "form" | "workout";
 
 export default function App() {
   const { user, authState } = useAuth();
+  const { isStandalone, hasNativePrompt, promptInstall } = usePwaInstall();
   const [screen, setScreen] = useState<WorkoutScreen>("form");
   const [streamedText, setStreamedText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showIosInstallModal, setShowIosInstallModal] = useState(false);
   const [doneIds, setDoneIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const parsedWorkout = useMemo(
@@ -91,6 +95,15 @@ export default function App() {
     await logout();
   };
 
+  const handleInstallClick = async () => {
+    setShowUserMenu(false);
+    if (hasNativePrompt) {
+      await promptInstall();
+      return;
+    }
+    setShowIosInstallModal(true);
+  };
+
   // --- Loading state (Firebase verificando sessão) ---
   if (authState === "loading") {
     return (
@@ -149,35 +162,50 @@ export default function App() {
             </div>
           </div>
 
-          {/* Botão de perfil / menu */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowUserMenu((prev) => !prev)}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-800 bg-neutral-900 text-neutral-300 transition hover:border-red-500/50 hover:text-white"
-              aria-label="Menu do usuário"
-            >
-              <User className="h-5 w-5" />
-            </button>
-
-            {showUserMenu && (
-              <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-neutral-800 bg-neutral-900 shadow-xl">
-                <div className="px-4 py-3 border-b border-neutral-800">
-                  <p className="text-sm font-medium text-white truncate">{displayName}</p>
-                  <p className="text-xs text-neutral-500 truncate">{user?.email}</p>
-                </div>
-                <div className="p-1">
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Sair
-                  </button>
-                </div>
-              </div>
+          {/* Ações à direita: botão de instalação PWA + botão de perfil */}
+          <div className="flex items-center gap-2">
+            {!isStandalone && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-zinc-800 bg-neutral-900 text-neutral-300 transition hover:border-red-500/50 hover:text-white"
+                aria-label="Instalar aplicativo"
+                title="Instalar aplicativo"
+              >
+                <Download className="h-5 w-5" />
+              </button>
             )}
+
+            {/* Botão de perfil / menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowUserMenu((prev) => !prev)}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-zinc-800 bg-neutral-900 text-neutral-300 transition hover:border-red-500/50 hover:text-white"
+                aria-label="Menu do usuário"
+              >
+                <User className="h-5 w-5" />
+              </button>
+
+              {showUserMenu && (
+                <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-neutral-800 bg-neutral-900 shadow-xl">
+                  <div className="px-4 py-3 border-b border-neutral-800">
+                    <p className="text-sm font-medium text-white truncate">{displayName}</p>
+                    <p className="text-xs text-neutral-500 truncate">{user?.email}</p>
+                  </div>
+                  <div className="p-1">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Sair
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -204,6 +232,12 @@ export default function App() {
                 role="alert"
               >
                 {error}
+              </div>
+            )}
+
+            {parsedWorkout.disclaimer && (
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900/70 px-4 py-3 text-xs leading-relaxed text-neutral-400">
+                {parsedWorkout.disclaimer}
               </div>
             )}
 
@@ -272,6 +306,10 @@ export default function App() {
         )}
       </main>
 
+      <IosInstallModal
+        open={showIosInstallModal}
+        onClose={() => setShowIosInstallModal(false)}
+      />
     </div>
   );
 }

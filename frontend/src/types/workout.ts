@@ -3,10 +3,11 @@ export interface WorkoutCheckInRequest {
   baseWorkoutRoutine: string;
   availableTimeMinutes: number;
   fatigueLevel: number;
+  energyLevel?: number;
   historyNotes: string;
 }
 
-/** Exercício extraído do Markdown padronizado da API (streaming-safe). */
+/** Exercício extraído da sugestão em JSON da API (streaming-safe). */
 export interface ParsedExercise {
   id: string;
   name: string;
@@ -16,8 +17,9 @@ export interface ParsedExercise {
   note?: string;
 }
 
-/** Treino parseado a partir do texto bruto (foco + blocos após `---`). */
+/** Sugestão de treino parseada a partir do JSON em streaming. */
 export interface ParsedWorkout {
+  disclaimer: string;
   focus: string;
   exercises: ParsedExercise[];
 }

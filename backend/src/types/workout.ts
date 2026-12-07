@@ -10,6 +10,11 @@ export const workoutCheckInSchema = z.object({
     .min(15, "Tempo mínimo: 15 minutos")
     .max(180, "Tempo máximo: 180 minutos"),
   fatigueLevel: z.number().min(1, "Nível mínimo: 1").max(5, "Nível máximo: 5"),
+  energyLevel: z
+    .number()
+    .min(1, "Nível mínimo: 1")
+    .max(5, "Nível máximo: 5")
+    .optional(),
   historyNotes: z.string().optional(),
 });
 

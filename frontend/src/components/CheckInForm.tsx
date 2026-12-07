@@ -62,6 +62,7 @@ export function CheckInForm({ onSubmit, loading }: CheckInFormProps) {
       baseWorkoutRoutine: routineDescription,
       availableTimeMinutes: minutes,
       fatigueLevel: energyToFatigueLevel(energy),
+      energyLevel: energy,
       historyNotes: "",
     };
     onSubmit(payload);

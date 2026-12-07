@@ -48,7 +48,7 @@ export function ExerciseCard({
             <Row label="Descanso" value={rest} />
             <Row label="Carga sugerida" value={load} />
             {note !== undefined && note !== "" && (
-              <Row label="Nota do treinador" value={note} />
+              <Row label="Dica de execução" value={note} />
             )}
           </div>
 
