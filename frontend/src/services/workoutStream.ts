@@ -1,3 +1,4 @@
+import { auth } from "./firebase.js";
 import type { WorkoutCheckInRequest } from "../types/workout.js";
 
 const DEFAULT_BASE = "http://localhost:3000";
@@ -29,9 +30,17 @@ export async function streamWorkoutGeneration(
     );
     console.log("[streamWorkoutGeneration] Payload:", body);
 
+    const token = await auth.currentUser?.getIdToken().catch(() => undefined);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(body),
     });
 
