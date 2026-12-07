@@ -11,7 +11,7 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
   { id: "triceps", label: "Tríceps" },
   { id: "antebraco", label: "Antebraço" },
   { id: "quadriceps", label: "Quadríceps" },
-  { id: "posterior", label: "Posterior de Coxa" },
+  { id: "posterior", label: "Post. de Coxa" },
   { id: "gluteo", label: "Glúteos" },
   { id: "panturrilha", label: "Panturrilhas" },
   { id: "abdomen", label: "Abdômen" },

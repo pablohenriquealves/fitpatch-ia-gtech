@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Download,
   Dumbbell,
   Loader2,
   LogOut,
-  RefreshCw,
   Trash2,
   User,
   UserCog,
@@ -43,6 +43,22 @@ type WorkoutScreen = "form" | "workout";
 
 function getActiveStorageKey(uid: string): string {
   return `fitpatch_active_workout_${uid}`;
+}
+
+function getProfileOnboardedKey(uid: string): string {
+  return `fitpatch_profile_onboarded_${uid}`;
+}
+
+function hasProfileDetails(profile: UserProfile): boolean {
+  return Boolean(
+    profile.age != null ||
+      profile.weightKg != null ||
+      profile.heightCm != null ||
+      profile.experienceLevel ||
+      profile.goal ||
+      profile.equipment ||
+      profile.restrictions?.trim(),
+  );
 }
 
 function readLocalActiveWorkout(uid: string): ActiveWorkoutState | null {
@@ -125,9 +141,34 @@ export default function App() {
 
     void fetchUserProfile()
       .then((profile) => {
-        if (!cancelled) setUserProfile(profile);
+        if (cancelled) return;
+        setUserProfile(profile);
+        if (!localSaved && !hasProfileDetails(profile)) {
+          try {
+            const alreadyOnboarded = localStorage.getItem(
+              getProfileOnboardedKey(uid),
+            );
+            if (!alreadyOnboarded) {
+              setShowProfileModal(true);
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (cancelled || localSaved) return;
+        try {
+          const alreadyOnboarded = localStorage.getItem(
+            getProfileOnboardedKey(uid),
+          );
+          if (!alreadyOnboarded) {
+            setShowProfileModal(true);
+          }
+        } catch {
+          // ignore storage errors
+        }
+      });
 
     void fetchActiveWorkout()
       .then((remoteSaved) => {
@@ -286,9 +327,9 @@ export default function App() {
     });
   }, []);
 
-  const handleRegenerateWorkout = () => {
-    if (!checkInParams || loading) return;
-    runGeneration(checkInParams);
+  const handleBackToCheckIn = () => {
+    clearActiveState();
+    void deleteActiveWorkout().catch(() => undefined);
   };
 
   const handleDiscardWorkout = async () => {
@@ -512,13 +553,10 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={handleRegenerateWorkout}
-                disabled={loading || !checkInParams}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-neutral-200 transition hover:border-red-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={handleBackToCheckIn}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-neutral-200 transition hover:border-red-500/50 hover:text-white"
               >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loading ? "animate-spin text-red-500" : ""}`}
-                />
+                <ArrowLeft className="h-3.5 w-3.5" />
                 Gerar novo treino
               </button>
 
@@ -651,8 +689,26 @@ export default function App() {
         open={showProfileModal}
         initialProfile={userProfile}
         fallbackName={user?.displayName ?? ""}
-        onClose={() => setShowProfileModal(false)}
-        onSaved={(saved) => setUserProfile(saved)}
+        onClose={() => {
+          if (user?.uid) {
+            try {
+              localStorage.setItem(getProfileOnboardedKey(user.uid), "1");
+            } catch {
+              // ignore
+            }
+          }
+          setShowProfileModal(false);
+        }}
+        onSaved={(saved) => {
+          if (user?.uid) {
+            try {
+              localStorage.setItem(getProfileOnboardedKey(user.uid), "1");
+            } catch {
+              // ignore
+            }
+          }
+          setUserProfile(saved);
+        }}
       />
 
       <IosInstallModal
